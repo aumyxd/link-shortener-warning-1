@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Think Before You Click</title>
+
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: system-ui, sans-serif;
+      background: #f5f5f5;
+    }
+    main {
+      background: #fff;
+      padding: 24px;
+      border-radius: 10px;
+      width: 100%;
+      max-width: 420px;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+    }
+    input, button, a {
+      width: 100%;
+      padding: 10px;
+      margin-top: 10px;
+      font-size: 0.95rem;
+    }
+    button, a {
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .primary {
+      background: #111;
+      color: #fff;
+    }
+    .secondary {
+      background: #eaeaea;
+      color: #111;
+    }
+    #warning {
+      display: none;
+    }
+    .url {
+      margin-top: 12px;
+      word-break: break-all;
+      font-weight: 600;
+    }
+  </style>
+</head>
+
+<body>
+<main>
+
+  <!-- SHORTENER -->
+  <form id="shortener">
+    <h2>Think before you click</h2>
+    <p>Create a short link with a safety warning.</p>
+
+    <input id="longUrl" type="url" placeholder="https://example.com" required />
+    <button class="primary">Create short link</button>
+
+    <div id="shortUrl" class="url"></div>
+  </form>
+
+  <!-- WARNING -->
+  <section id="warning">
+    <h2>Think before you click</h2>
+    <p>Shortened links can hide their destination.</p>
+    <p>Do you want to continue?</p>
+
+    <a id="continueLink" class="primary">Continue</a>
+    <button class="secondary" onclick="window.location.href='/'">Go Back</button>
+  </section>
+
+</main>
+
+<script>
+  const form = document.getElementById("shortener");
+  const warning = document.getElementById("warning");
+  const shortUrlEl = document.getElementById("shortUrl");
+  const continueLink = document.getElementById("continueLink");
+
+  const pathParts = window.location.pathname.split("/");
+  const isShort = pathParts[1] === "s";
+  const code = isShort ? pathParts[2] : null;
+
+  // OPENING SHORT LINK
+  if (isShort && code) {
+    form.style.display = "none";
+    warning.style.display = "block";
+
+    fetch("/resolve/" + code)
+      .then(res => res.json())
+      .then(data => {
+        continueLink.href = data.url;
+      })
+      .catch(() => {
+        continueLink.textContent = "Invalid link";
+      });
+  }
+
+  // CREATING SHORT LINK
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+
+    const url = document.getElementById("longUrl").value.trim();
+
+    fetch("/shorten", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url })
+    })
+      .then(res => res.json())
+      .then(data => {
+        const shortLink =
+          window.location.origin + "/s/" + data.shortCode;
+        shortUrlEl.textContent = shortLink;
+      });
+  });
+</script>
+</body>
+</html>
